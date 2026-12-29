@@ -11,6 +11,7 @@ body{font-family:sans-serif;margin:0;background:#f4f6f8;color:#222}
 input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;font-size:16px}
 button{background:#1976d2;color:#fff;border:0;font-weight:bold}
 button.grey{background:#eee;color:#222}
+button.green{background:#25d366}
 .row{display:flex;gap:8px}
 .row button{width:auto;flex:1;padding:8px}
 .p{background:#2e7d32!important}.a{background:#c62828!important}.h{background:#ef6c00!important}
@@ -18,6 +19,7 @@ button.grey{background:#eee;color:#222}
 .hide{display:none}
 small{color:#666}
 #msg{color:#c62828}
+.upi{background:#f4f6f8;padding:12px;border-radius:8px;text-align:center;font-weight:bold;word-break:break-all}
 </style>
 </head>
 <body>
@@ -35,7 +37,14 @@ small{color:#666}
 
 <div id="expired" class="card hide">
 <h3>Free Trial Khatam</h3>
-<p>Aapke 7 din pure ho gaye. App chalane ke liye payment karke owner ko screenshot bhejo.</p>
+<p>App chalane ke liye plan lo:</p>
+<button onclick="pay(99)">Rs 99 - 1 Mahina</button>
+<button onclick="pay(499)">Rs 499 - 1 Saal</button>
+<p>Ya is UPI par paisa bhejo:</p>
+<div class="upi">7710048002@ybl</div>
+<button class="grey" onclick="copyUpi()">UPI ID Copy Karo</button>
+<p>Payment ke baad screenshot bhejo, app chalu kar diya jayega:</p>
+<button class="green" onclick="whatsapp()">WhatsApp par Screenshot Bhejo</button>
 <button class="grey" onclick="logout()">Logout</button>
 </div>
 
@@ -52,7 +61,6 @@ small{color:#666}
 <button onclick="addWorker()">Worker Add Karo</button>
 </div>
 
-<div id="app2"></div>
 <div class="card">
 <h3>Hajeri</h3>
 <input id="date" type="date" onchange="render()">
@@ -79,7 +87,7 @@ firebase.initializeApp({
   appId:"1:219013326767:web:14dfe15915d5c32520b15a"
 });
 var auth=firebase.auth(), db=firebase.firestore();
-var uid=null, data={workers:[],attendance:{}};
+var uid=null, myEmail="", data={workers:[],attendance:{}};
 function $(id){return document.getElementById(id)}
 $("date").value=new Date().toISOString().slice(0,10);
 
@@ -89,10 +97,21 @@ function login(){auth.signInWithEmailAndPassword($("email").value,$("pass").valu
 function signup(){auth.createUserWithEmailAndPassword($("email").value,$("pass").value).catch(err)}
 function googleLogin(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err)}
 function logout(){auth.signOut()}
+function pay(amount){
+  location.href="upi://pay?pa=7710048002@ybl&pn=AttendanceApp&am="+amount+"&cu=INR";
+}
+function copyUpi(){
+  navigator.clipboard.writeText("7710048002@ybl");
+  alert("UPI ID copy ho gayi");
+}
+function whatsapp(){
+  var text=encodeURIComponent("Namaste, maine Attendance App ka payment kar diya hai. Mera email: "+myEmail);
+  location.href="https://wa.me/917710048002?text="+text;
+}
 
 auth.onAuthStateChanged(async function(user){
   if(!user){show("login");return}
-  uid=user.uid; $("who").textContent=user.email;
+  uid=user.uid; myEmail=user.email; $("who").textContent=user.email;
   var ref=db.collection("users").doc(uid);
   var snap=await ref.get();
   if(!snap.exists){

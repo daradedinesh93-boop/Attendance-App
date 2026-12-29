@@ -11,12 +11,13 @@ body{font-family:sans-serif;margin:0;background:#f4f6f8;color:#222}
 input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;font-size:16px}
 button{background:#1976d2;color:#fff;border:0;font-weight:bold}
 button.grey{background:#eee;color:#222}
-.row{display:flex;gap:8px;align-items:center}
+.row{display:flex;gap:8px}
 .row button{width:auto;flex:1;padding:8px}
 .p{background:#2e7d32!important}.a{background:#c62828!important}.h{background:#ef6c00!important}
 .sel{outline:3px solid #000}
 .hide{display:none}
 small{color:#666}
+#msg{color:#c62828}
 </style>
 </head>
 <body>
@@ -76,30 +77,30 @@ firebase.initializeApp({
   messagingSenderId:"219013326767",
   appId:"1:219013326767:web:14dfe15915d5c32520b15a"
 });
-const auth=firebase.auth(), db=firebase.firestore();
-let uid=null, data={workers:[],attendance:{}};
-const $=id=>document.getElementById(id);
+var auth=firebase.auth(), db=firebase.firestore();
+var uid=null, data={workers:[],attendance:{}};
+function $(id){return document.getElementById(id)}
 $("date").value=new Date().toISOString().slice(0,10);
 
-function show(id){["login","app","expired"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+function show(id){["login","app","expired"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
 function err(e){$("msg").textContent=e.message}
 function login(){auth.signInWithEmailAndPassword($("email").value,$("pass").value).catch(err)}
 function signup(){auth.createUserWithEmailAndPassword($("email").value,$("pass").value).catch(err)}
 function googleLogin(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err)}
 function logout(){auth.signOut()}
 
-auth.onAuthStateChanged(async user=>{
+auth.onAuthStateChanged(async function(user){
   if(!user){show("login");return}
   uid=user.uid; $("who").textContent=user.email;
-  const ref=db.collection("users").doc(uid);
-  let snap=await ref.get();
+  var ref=db.collection("users").doc(uid);
+  var snap=await ref.get();
   if(!snap.exists){
     await ref.set({email:user.email,trialStart:Date.now(),paidUntil:0,workers:[],attendance:{}});
     snap=await ref.get();
   }
   data=snap.data(); data.workers=data.workers||[]; data.attendance=data.attendance||{};
-  const paid=data.paidUntil>Date.now();
-  const daysLeft=7-Math.floor((Date.now()-data.trialStart)/86400000);
+  var paid=data.paidUntil>Date.now();
+  var daysLeft=7-Math.floor((Date.now()-data.trialStart)/86400000);
   if(!paid && daysLeft<=0){show("expired");return}
   $("trial").textContent=paid?"Paid plan chalu hai":"Free trial: "+daysLeft+" din bache";
   show("app"); render();
@@ -109,49 +110,50 @@ async function save(){
   await db.collection("users").doc(uid).update({workers:data.workers,attendance:data.attendance});
 }
 async function addWorker(){
-  const name=$("wname").value.trim(), wage=Number($("wwage").value)||0;
+  var name=$("wname").value.trim(), wage=Number($("wwage").value)||0;
   if(!name)return alert("Naam likho");
-  data.workers.push({id:Date.now()+"",name,wage});
+  data.workers.push({id:Date.now()+"",name:name,wage:wage});
   $("wname").value="";$("wwage").value="";
   await save(); render();
 }
 async function mark(id,val){
-  const d=$("date").value;
+  var d=$("date").value;
   data.attendance[d]=data.attendance[d]||{};
   data.attendance[d][id]=val;
   await save(); render();
 }
 async function delWorker(id){
   if(!confirm("Worker delete karein?"))return;
-  data.workers=data.workers.filter(w=>w.id!==id);
+  data.workers=data.workers.filter(function(w){return w.id!==id});
   await save(); render();
 }
 function render(){
-  const d=$("date").value, today=data.attendance[d]||{};
-  $("list").innerHTML=data.workers.length?"":"<p>Abhi koi worker nahi hai.</p>";
-  data.workers.forEach(w=>{
-    const v=today[w.id]||"";
-    const div=document.createElement("div");
-    div.innerHTML=`<p><b>${w.name}</b> <small>Rs ${w.wage}/din</small></p>
-    <div class="row">
-      <button class="p ${v=='P'?'sel':''}" onclick="mark('${w.id}','P')">Present</button>
-      <button class="h ${v=='H'?'sel':''}" onclick="mark('${w.id}','H')">Half</button>
-      <button class="a ${v=='A'?'sel':''}" onclick="mark('${w.id}','A')">Absent</button>
-      <button class="grey" onclick="delWorker('${w.id}')">Delete</button>
-    </div><hr>`;
-    $("list").appendChild(div);
+  var d=$("date").value, today=data.attendance[d]||{};
+  var html=data.workers.length?"":"<p>Abhi koi worker nahi hai.</p>";
+  data.workers.forEach(function(w){
+    var v=today[w.id]||"";
+    html+="<p><b>"+w.name+"</b> <small>Rs "+w.wage+"/din</small></p>";
+    html+="<div class='row'>";
+    html+="<button class='p"+(v=="P"?" sel":"")+"' onclick=\"mark('"+w.id+"','P')\">Present</button>";
+    html+="<button class='h"+(v=="H"?" sel":"")+"' onclick=\"mark('"+w.id+"','H')\">Half</button>";
+    html+="<button class='a"+(v=="A"?" sel":"")+"' onclick=\"mark('"+w.id+"','A')\">Absent</button>";
+    html+="<button class='grey' onclick=\"delWorker('"+w.id+"')\">Delete</button>";
+    html+="</div><hr>";
   });
-  const month=d.slice(0,7);
-  $("summary").innerHTML=data.workers.map(w=>{
-    let days=0;
-    Object.keys(data.attendance).forEach(day=>{
-      if(day.startsWith(month)){
-        const v=data.attendance[day][w.id];
-        if(v=="P")days+=1; if(v=="H")days+=0.5;
+  $("list").innerHTML=html;
+  var month=d.slice(0,7), sum="";
+  data.workers.forEach(function(w){
+    var days=0;
+    Object.keys(data.attendance).forEach(function(day){
+      if(day.slice(0,7)===month){
+        var v=data.attendance[day][w.id];
+        if(v=="P")days+=1;
+        if(v=="H")days+=0.5;
       }
     });
-    return  <p><b>${w.name}</b>: ${days} din = <b>Rs ${days*w.wage}</b></p> ;
-  }).join("")||"<p>Hisab ke liye worker add karo.</p>";
+    sum+="<p><b>"+w.name+"</b>: "+days+" din = <b>Rs "+(days*w.wage)+"</b></p>";
+  });
+  $("summary").innerHTML=sum||"<p>Hisab ke liye worker add karo.</p>";
 }
 </script>
 </body>
